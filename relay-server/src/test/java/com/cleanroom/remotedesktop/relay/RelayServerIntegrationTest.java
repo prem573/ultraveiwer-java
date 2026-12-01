@@ -140,18 +140,44 @@ public class RelayServerIntegrationTest {
         assertNotNull(reply, "WebSocket host should receive chat from TLS viewer");
         assertEquals("hello from java", JsonPayloadUtil.deserialize(reply.getPayload(), ChatMessage.class).getText());
 
+        String bigText = "x".repeat(200_000);
+        sendWsFragmented(ws, Packet.create(PacketType.CHAT_MESSAGE, JsonPayloadUtil.serialize(
+                new ChatMessage("444555666", "Host", bigText, System.currentTimeMillis()))), 3);
+        Packet fragmented = viewerQueue.poll(5, TimeUnit.SECONDS);
+        assertNotNull(fragmented, "TLS viewer should receive a packet sent as WebSocket continuation frames");
+        assertEquals(bigText, JsonPayloadUtil.deserialize(fragmented.getPayload(), ChatMessage.class).getText());
+
+        sendWs(ws, Packet.create(PacketType.CHAT_MESSAGE, JsonPayloadUtil.serialize(
+                new ChatMessage("444555666", "Host", "after fragments", System.currentTimeMillis()))));
+        Packet after = viewerQueue.poll(5, TimeUnit.SECONDS);
+        assertNotNull(after, "Stream should stay aligned after a fragmented message");
+        assertEquals("after fragments", JsonPayloadUtil.deserialize(after.getPayload(), ChatMessage.class).getText());
+
         ws.sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
         viewer.close();
     }
 
-    private static void sendWs(WebSocket ws, Packet packet) {
+    private static void sendWsFragmented(WebSocket ws, Packet packet, int parts) {
+        byte[] bytes = encode(packet);
+        int step = (bytes.length + parts - 1) / parts;
+        for (int off = 0; off < bytes.length; off += step) {
+            int len = Math.min(step, bytes.length - off);
+            ws.sendBinary(ByteBuffer.wrap(bytes, off, len), off + len >= bytes.length).join();
+        }
+    }
+
+    private static byte[] encode(Packet packet) {
         io.netty.channel.embedded.EmbeddedChannel encoder = new io.netty.channel.embedded.EmbeddedChannel(new PacketEncoder());
         encoder.writeOutbound(packet);
         io.netty.buffer.ByteBuf buf = encoder.readOutbound();
         byte[] bytes = new byte[buf.readableBytes()];
         buf.readBytes(bytes);
         buf.release();
-        ws.sendBinary(ByteBuffer.wrap(bytes), true).join();
+        return bytes;
+    }
+
+    private static void sendWs(WebSocket ws, Packet packet) {
+        ws.sendBinary(ByteBuffer.wrap(encode(packet)), true).join();
     }
 
     private Channel connectClient(String host, int port, SslContext sslContext, BlockingQueue<Packet> queue) throws Exception {

@@ -8,6 +8,7 @@ import io.netty.channel.ChannelPipeline;
 import io.netty.handler.codec.ByteToMessageDecoder;
 import io.netty.handler.codec.http.HttpObjectAggregator;
 import io.netty.handler.codec.http.HttpServerCodec;
+import io.netty.handler.codec.http.websocketx.WebSocketFrameAggregator;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslHandler;
@@ -57,6 +58,8 @@ public class ProtocolDetectorHandler extends ByteToMessageDecoder {
             p.addLast("http", new HttpServerCodec());
             p.addLast("http-aggregator", new HttpObjectAggregator(65536));
             p.addLast("ws", new WebSocketServerProtocolHandler(WEBSOCKET_PATH, null, true, MAX_FRAME_BYTES));
+            // Browsers split large messages into continuation frames; rebuild one message per packet.
+            p.addLast("ws-aggregator", new WebSocketFrameAggregator(MAX_FRAME_BYTES));
             p.addLast("ws-frames", new WebSocketPacketFrameCodec());
             addPacketHandlers(p);
             p.remove(this);

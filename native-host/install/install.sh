@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Registers the UltraViewer native helper with Chrome, Chromium, Edge and Brave (Linux/macOS).
-# Usage: ./install.sh [--extension-id ID] [--jar PATH] [--uninstall]
+# Usage: ./install.sh [--extension-id ID] [--jar PATH] [--user-data-dir DIR]... [--uninstall]
+# --user-data-dir registers the helper for a browser started with --user-data-dir=DIR.
 set -euo pipefail
 
 HOST_NAME="com.cleanroom.remotedesktop.helper"
@@ -8,11 +9,13 @@ EXTENSION_ID="bepdcfdihodbecakhacnaephmieaimba"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 JAR="$SCRIPT_DIR/../target/native-host-1.0.0-SNAPSHOT-standalone.jar"
 UNINSTALL=0
+EXTRA_DIRS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --extension-id) EXTENSION_ID="$2"; shift 2 ;;
     --jar) JAR="$2"; shift 2 ;;
+    --user-data-dir) EXTRA_DIRS+=("$2/NativeMessagingHosts"); shift 2 ;;
     --uninstall) UNINSTALL=1; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
@@ -36,6 +39,7 @@ else
     "$HOME/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts"
   )
 fi
+BROWSER_DIRS+=(${EXTRA_DIRS[@]+"${EXTRA_DIRS[@]}"})
 
 if [[ $UNINSTALL -eq 1 ]]; then
   for dir in "${BROWSER_DIRS[@]}"; do rm -f "$dir/$HOST_NAME.json"; done

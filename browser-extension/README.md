@@ -24,7 +24,7 @@ Browsers connect with plain `ws://`. Passwords never cross the network: the host
    - Linux/macOS: `native-host/install/install.sh`
    - Windows: `powershell -ExecutionPolicy Bypass -File native-host\install\install-windows.ps1`
 
-   Pass `--extension-id` / `-ExtensionId` if you load the extension under another ID, and `--uninstall` / `-Uninstall` to remove it.
+   Pass `--extension-id` / `-ExtensionId` if you load the extension under another ID, and `--uninstall` / `-Uninstall` to remove it. On Linux/macOS, add `--user-data-dir DIR` for a browser started with `--user-data-dir=DIR` (Chrome only looks for helpers inside that directory).
 4. Click the toolbar icon to open the main window. The relay defaults to `193.203.160.121:2112` (change it in Settings).
 
 ## Features
