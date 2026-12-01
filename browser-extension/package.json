@@ -1,0 +1,10 @@
+{
+  "name": "ultraviewer-web-extension",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "UltraViewer Web browser extension (Manifest V3)",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

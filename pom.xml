@@ -14,6 +14,7 @@
         <module>shared-protocol</module>
         <module>relay-server</module>
         <module>client-app</module>
+        <module>native-host</module>
     </modules>
 
     <properties>

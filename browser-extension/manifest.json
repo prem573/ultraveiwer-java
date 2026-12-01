@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "UltraViewer Web",
+  "short_name": "UltraViewer",
+  "version": "1.0.0",
+  "description": "Remote desktop host and viewer compatible with the UltraViewer Java client and relay.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoyDIGl0r2/hTQ8Hsz7Fs+07Y+iHcHTCvAZ3hNtMXpSDdtNx8416P8u1bbYe4dBV4xe4NDuDnnwlJYcq2HrCFh59E7V16OiNa1UjXpNufYJnYacMrir+fe7BrK+HdH3pmGPdOe05d51R+XLtBMU4330wnwiw/gKNG1e0R55dG9bysukr8DjrBmaFgbBSzVrA1omADoDaAMHab6/NV04oOISrkvqrigns0Sg4npwlR7W6rf5yvymVjhKz7vfoiNF6AiFOauCd1UkXjiozTVt1xnojcmXWOwbWlXUdp5roJalEkX6SaOwu+9ejm/NPP91FQV4Qia39JOgAjl8wJNycx7QIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "nativeMessaging", "notifications", "alarms", "clipboardRead", "clipboardWrite"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_title": "UltraViewer Web",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

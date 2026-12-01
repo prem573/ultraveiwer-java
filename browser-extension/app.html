@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>UltraViewer Web</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app">
+    <h1>UltraViewer Web</h1>
+    <div class="row">
+      <span><span id="relayDot" class="dot"></span><span id="relayText">Connecting…</span></span>
+      <button id="settingsBtn">Settings</button>
+    </div>
+  </header>
+  <main class="panes">
+    <section class="card" id="hostPane">
+      <h2>Allow Remote Control</h2>
+      <div class="field"><label>Your ID</label><div class="big" id="hostId">— — —</div></div>
+      <div class="field">
+        <label>Password</label>
+        <div class="row"><div class="big" id="hostPassword">····</div><button id="regenBtn" title="Generate a new password">New password</button></div>
+        <div class="muted" id="customPwNote"></div>
+      </div>
+      <div class="field"><label>Native helper</label><div id="helperStatus" class="muted">Checking…</div>
+        <button id="helperRetry" class="hidden">Check again</button></div>
+      <div id="sessionBanner" class="banner live hidden">
+        <div class="row" style="justify-content: space-between">
+          <span>Being controlled by <strong id="sessionPartner"></strong></span>
+          <button id="disconnectBtn" class="danger">Disconnect</button>
+        </div>
+        <label class="muted"><input type="checkbox" id="hostViewOnly"> View-only (block partner input)</label>
+        <div class="chat-log" id="hostChatLog"></div>
+        <div class="row chat-row"><input id="hostChatInput" placeholder="Message partner"><button id="hostChatSend">Send</button></div>
+      </div>
+      <div id="disabledNote" class="banner hidden">Remote control is turned off. Enable it in Settings.</div>
+    </section>
+    <section class="card">
+      <h2>Control a Remote Computer</h2>
+      <form id="connectForm">
+        <div class="field"><label for="partnerId">Partner ID</label><input class="big" id="partnerId" inputmode="numeric" autocomplete="off" placeholder="123 456 789" required></div>
+        <div class="field"><label for="partnerPassword">Password</label><input class="big" id="partnerPassword" type="password" autocomplete="off" required></div>
+        <button class="primary" type="submit">Connect to partner</button>
+        <p class="muted" id="connectError"></p>
+      </form>
+      <div class="field recent"><label>Recent partners</label><div class="row" id="recentList"></div></div>
+    </section>
+  </main>
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <h3>Settings</h3>
+      <div class="field"><label>Relay server</label><input type="text" name="relayHost" required></div>
+      <div class="field"><label>Relay port</label><input type="number" name="relayPort" min="1" max="65535" required></div>
+      <div class="field"><label>Custom password for unattended access (leave empty to keep the current one)</label>
+        <input type="password" name="customPassword" autocomplete="new-password">
+        <label class="muted"><input type="checkbox" name="clearCustomPassword"> Remove custom password</label></div>
+      <div class="field"><label><input type="checkbox" name="allowRemoteControl"> Allow remote control of this computer</label></div>
+      <div class="field"><label><input type="checkbox" name="requireConfirmation"> Ask me before a partner takes control</label></div>
+      <p class="muted">Traffic uses plain ws://. Passwords are verified with HMAC challenge-response; screen data is not encrypted.</p>
+      <div class="row"><button value="cancel">Cancel</button><button class="primary" value="save" id="settingsSave">Save</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

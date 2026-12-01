@@ -1,7 +1,5 @@
 package com.cleanroom.remotedesktop.relay;
 
-import com.cleanroom.remotedesktop.protocol.codec.PacketDecoder;
-import com.cleanroom.remotedesktop.protocol.codec.PacketEncoder;
 import com.cleanroom.remotedesktop.security.SslContextFactory;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
@@ -51,12 +49,7 @@ public class RelayServer {
                 .childHandler(new ChannelInitializer<SocketChannel>() {
                     @Override
                     protected void initChannel(SocketChannel ch) {
-                        if (sslContext != null) {
-                            ch.pipeline().addLast("ssl", sslContext.newHandler(ch.alloc()));
-                        }
-                        ch.pipeline().addLast("decoder", new PacketDecoder());
-                        ch.pipeline().addLast("encoder", new PacketEncoder());
-                        ch.pipeline().addLast("handler", new RelayServerHandler(sessionManager));
+                        ch.pipeline().addLast("detector", new ProtocolDetectorHandler(sslContext, sessionManager));
                     }
                 });
 

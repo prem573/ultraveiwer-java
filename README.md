@@ -138,3 +138,6 @@ This project was developed strictly following **clean-room software engineering*
 
 This project is licensed under the MIT License.
 
+## Browser extension
+
+A Manifest V3 port (host and viewer) with a native helper lives in [`browser-extension/`](browser-extension/README.md). The relay accepts browser `ws://` connections and Java TLS connections on the same port.

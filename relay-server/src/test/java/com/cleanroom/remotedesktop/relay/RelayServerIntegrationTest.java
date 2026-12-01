@@ -20,7 +20,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -90,6 +95,63 @@ public class RelayServerIntegrationTest {
 
         hostChannel.close();
         viewerChannel.close();
+    }
+
+    @Test
+    public void testWebSocketHostRelaysToTlsViewer() throws Exception {
+        BlockingQueue<Packet> wsQueue = new LinkedBlockingQueue<>();
+        WebSocket ws = HttpClient.newHttpClient().newWebSocketBuilder()
+                .buildAsync(URI.create("ws://127.0.0.1:" + relayPort + ProtocolDetectorHandler.WEBSOCKET_PATH), new WebSocket.Listener() {
+                    @Override
+                    public CompletionStage<?> onBinary(WebSocket webSocket, ByteBuffer data, boolean last) {
+                        byte[] bytes = new byte[data.remaining()];
+                        data.get(bytes);
+                        io.netty.channel.embedded.EmbeddedChannel decoder = new io.netty.channel.embedded.EmbeddedChannel(new PacketDecoder());
+                        decoder.writeInbound(io.netty.buffer.Unpooled.wrappedBuffer(bytes));
+                        Packet p = decoder.readInbound();
+                        if (p != null) wsQueue.offer(p);
+                        webSocket.request(1);
+                        return null;
+                    }
+                }).get(5, TimeUnit.SECONDS);
+
+        sendWs(ws, Packet.create(PacketType.REGISTER_HOST_REQ, JsonPayloadUtil.serialize(new RegisterHostReq("444555666"))));
+        Packet regPacket = wsQueue.poll(5, TimeUnit.SECONDS);
+        assertNotNull(regPacket, "WebSocket host should receive register response");
+        RegisterHostResp regResp = JsonPayloadUtil.deserialize(regPacket.getPayload(), RegisterHostResp.class);
+        assertEquals("444555666", regResp.getHostId());
+
+        BlockingQueue<Packet> viewerQueue = new LinkedBlockingQueue<>();
+        Channel viewer = connectClient("127.0.0.1", relayPort, SslContextFactory.createClientContext(), viewerQueue);
+        viewer.writeAndFlush(Packet.create(PacketType.CONNECT_PARTNER_REQ, JsonPayloadUtil.serialize(new ConnectPartnerReq("444 555 666"))));
+        Packet forwarded = wsQueue.poll(5, TimeUnit.SECONDS);
+        assertNotNull(forwarded);
+        assertEquals(PacketType.CONNECT_PARTNER_REQ, forwarded.getPacketType());
+
+        sendWs(ws, Packet.create(PacketType.CHAT_MESSAGE, JsonPayloadUtil.serialize(
+                new ChatMessage("444555666", "Host", "hello from browser", System.currentTimeMillis()))));
+        Packet chat = viewerQueue.poll(5, TimeUnit.SECONDS);
+        assertNotNull(chat, "TLS viewer should receive chat from WebSocket host");
+        assertEquals("hello from browser", JsonPayloadUtil.deserialize(chat.getPayload(), ChatMessage.class).getText());
+
+        viewer.writeAndFlush(Packet.create(PacketType.CHAT_MESSAGE, JsonPayloadUtil.serialize(
+                new ChatMessage("viewer", "Viewer", "hello from java", System.currentTimeMillis()))));
+        Packet reply = wsQueue.poll(5, TimeUnit.SECONDS);
+        assertNotNull(reply, "WebSocket host should receive chat from TLS viewer");
+        assertEquals("hello from java", JsonPayloadUtil.deserialize(reply.getPayload(), ChatMessage.class).getText());
+
+        ws.sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
+        viewer.close();
+    }
+
+    private static void sendWs(WebSocket ws, Packet packet) {
+        io.netty.channel.embedded.EmbeddedChannel encoder = new io.netty.channel.embedded.EmbeddedChannel(new PacketEncoder());
+        encoder.writeOutbound(packet);
+        io.netty.buffer.ByteBuf buf = encoder.readOutbound();
+        byte[] bytes = new byte[buf.readableBytes()];
+        buf.readBytes(bytes);
+        buf.release();
+        ws.sendBinary(ByteBuffer.wrap(bytes), true).join();
     }
 
     private Channel connectClient(String host, int port, SslContext sslContext, BlockingQueue<Packet> queue) throws Exception {

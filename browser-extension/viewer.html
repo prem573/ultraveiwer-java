@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>UltraViewer Web - Remote</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="viewer">
+  <div class="toolbar">
+    <div class="menu"><button id="actionsBtn">Actions ▾</button>
+      <div class="items hidden" id="actionsMenu">
+        <button data-action="ctrlAltDel">Send Ctrl+Alt+Del</button>
+        <button data-action="lock">Lock Screen</button>
+        <hr>
+        <button data-action="disconnect">Disconnect</button>
+      </div>
+    </div>
+    <div class="menu"><button id="displayBtn">Display ▾</button>
+      <div class="items hidden" id="displayMenu">
+        <button data-display="scaled">✓ Best Scaled</button>
+        <button data-display="original">Original Size</button>
+        <button data-display="fullscreen">Full Screen</button>
+        <hr>
+        <button data-quality="ultra">Ultra HD (95% - Crystal Clear)</button>
+        <button data-quality="high">High Quality (90% - Sharp Text)</button>
+        <button data-quality="balanced">Balanced (75%)</button>
+        <button data-quality="speed">Optimize Speed (50% - Low Bandwidth)</button>
+      </div>
+    </div>
+    <select id="monitorSelect" title="Monitor"></select>
+    <button id="viewOnlyBtn">View-Only</button>
+    <button id="clipboardBtn" class="active" title="Sync clipboard text">Clipboard Sync</button>
+    <button id="filesBtn">File Transfer</button>
+    <button id="chatBtn">Chat</button>
+    <span class="spacer"></span>
+    <button id="endBtn" class="danger">End Session</button>
+  </div>
+  <div class="workspace">
+    <div class="screen scaled" id="screen">
+      <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+      <div class="overlay-msg" id="overlay">Connecting…</div>
+    </div>
+    <aside class="side hidden" id="chatPanel">
+      <header>Chat <button id="chatClose">×</button></header>
+      <div class="body">
+        <div class="chat-log" id="chatLog"></div>
+        <div class="row chat-row"><input id="chatInput" placeholder="Type a message"><button id="chatSend">Send</button></div>
+      </div>
+    </aside>
+    <aside class="side hidden" id="filesPanel">
+      <header>Remote files <button id="filesClose">×</button></header>
+      <div class="body">
+        <div class="row"><button id="upBtn" title="Parent folder">↑</button><input id="remotePath" style="flex:1"><button id="goBtn">Go</button></div>
+        <div class="file-list" id="fileList"></div>
+        <div class="drop" id="dropZone">Drop files here or <button id="pickBtn">Choose files</button> to upload to this folder
+          <input type="file" id="fileInput" multiple class="hidden"></div>
+        <div id="transfers"></div>
+      </div>
+    </aside>
+  </div>
+  <div class="statusbar"><span id="statusText">Connecting…</span><span id="resText"></span><span id="fpsText"></span></div>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

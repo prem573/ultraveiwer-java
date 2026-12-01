@@ -106,6 +106,7 @@ public class FeatureModels {
         private int totalChunks;
         private byte[] data;
         private String sha256;
+        private String fileName;
 
         public FileChunk() {}
 
@@ -130,6 +131,10 @@ public class FeatureModels {
         public void setData(byte[] data) { this.data = data; }
         public String getSha256() { return sha256; }
         public void setSha256(String sha256) { this.sha256 = sha256; }
+
+        /** Original file name; when present the receiver renames the finished .part file to it. */
+        public String getFileName() { return fileName; }
+        public void setFileName(String fileName) { this.fileName = fileName; }
     }
 
     public static class FileAck {

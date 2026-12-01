@@ -81,6 +81,7 @@ public class FileTransferService {
                         chunkData,
                         sha256
                 );
+                chunk.setFileName(localFile.getName());
                 chunkSender.accept(chunk);
 
                 bytesSent += chunkData.length;
@@ -120,8 +121,8 @@ public class FileTransferService {
                 fos.close();
                 incomingTransfers.remove(transferId);
                 Path partPath = incomingPartPaths.remove(transferId);
-
-                log.info("File transfer complete for ID: {}. File saved at: {}", transferId, partPath);
+                Path savedPath = finalizePartFile(partPath, chunk.getFileName());
+                log.info("File transfer complete for ID: {}. File saved at: {}", transferId, savedPath);
                 return true;
             }
             return false;
@@ -132,7 +133,27 @@ public class FileTransferService {
         }
     }
 
-    private String calculateSha256(byte[] data) {
+    private Path finalizePartFile(Path partPath, String fileName) throws IOException {
+        if (fileName == null || fileName.isBlank()) {
+            return partPath;
+        }
+        Path namePart = Paths.get(fileName.replace('\\', '/')).getFileName();
+        String safeName = namePart == null ? "" : namePart.toString();
+        if (safeName.isBlank() || safeName.equals("..") || safeName.equals(".")) {
+            return partPath;
+        }
+        Path dir = partPath.getParent();
+        Path target = dir.resolve(safeName);
+        int dot = safeName.lastIndexOf('.');
+        String base = dot > 0 ? safeName.substring(0, dot) : safeName;
+        String ext = dot > 0 ? safeName.substring(dot) : "";
+        for (int i = 1; Files.exists(target); i++) {
+            target = dir.resolve(base + " (" + i + ")" + ext);
+        }
+        return Files.move(partPath, target);
+    }
+
+    public String calculateSha256(byte[] data) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] digest = md.digest(data);
