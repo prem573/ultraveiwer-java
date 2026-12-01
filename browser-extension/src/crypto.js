@@ -59,6 +59,12 @@ export function normalizeId(id) {
   return String(id ?? '').replace(/\D/g, '');
 }
 
+/** Display label for a requesting viewer, flagging IDs the relay could not confirm. */
+export function partnerLabel(id, verified) {
+  if (!id || id === 'unknown') return 'an unidentified viewer';
+  return verified ? formatId(id) : `${formatId(id)} (unverified)`;
+}
+
 /** "123456789" -> "123 456 789" */
 export function formatId(id) {
   const digits = normalizeId(id);

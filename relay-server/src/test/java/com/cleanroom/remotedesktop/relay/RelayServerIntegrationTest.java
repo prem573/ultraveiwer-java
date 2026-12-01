@@ -123,10 +123,17 @@ public class RelayServerIntegrationTest {
 
         BlockingQueue<Packet> viewerQueue = new LinkedBlockingQueue<>();
         Channel viewer = connectClient("127.0.0.1", relayPort, SslContextFactory.createClientContext(), viewerQueue);
-        viewer.writeAndFlush(Packet.create(PacketType.CONNECT_PARTNER_REQ, JsonPayloadUtil.serialize(new ConnectPartnerReq("444 555 666"))));
+        viewer.writeAndFlush(Packet.create(PacketType.REGISTER_HOST_REQ, JsonPayloadUtil.serialize(new RegisterHostReq("777888999"))));
+        assertNotNull(viewerQueue.poll(5, TimeUnit.SECONDS), "TLS viewer should be registered");
+        ConnectPartnerReq spoofed = new ConnectPartnerReq("444 555 666");
+        spoofed.setViewerId("111111111");
+        viewer.writeAndFlush(Packet.create(PacketType.CONNECT_PARTNER_REQ, JsonPayloadUtil.serialize(spoofed)));
         Packet forwarded = wsQueue.poll(5, TimeUnit.SECONDS);
         assertNotNull(forwarded);
         assertEquals(PacketType.CONNECT_PARTNER_REQ, forwarded.getPacketType());
+        ConnectPartnerReq stamped = JsonPayloadUtil.deserialize(forwarded.getPayload(), ConnectPartnerReq.class);
+        assertEquals("777888999", stamped.getViewerId(), "Relay should replace the claimed ID with the registered one");
+        assertTrue(stamped.isViewerIdVerified());
 
         sendWs(ws, Packet.create(PacketType.CHAT_MESSAGE, JsonPayloadUtil.serialize(
                 new ChatMessage("444555666", "Host", "hello from browser", System.currentTimeMillis()))));

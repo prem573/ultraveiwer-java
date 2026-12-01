@@ -81,7 +81,7 @@ after(() => relayProcess?.kill());
 test('browser host and viewer complete a full session through the relay', async () => {
   const helper = new FakeHelper();
   const consents = [];
-  const host = new HostAgent({ relayFactory, helper, consentHandler: async (id) => { consents.push(id); return true; } });
+  const host = new HostAgent({ relayFactory, helper, consentHandler: async (id, verified) => { consents.push([id, verified]); return true; } });
   host.configure({ preferredId: '987654321', requireConfirmation: true, customPassword: 'unattended' });
   await host.start();
   await waitFor(() => host.relayStatus === 'connected');
@@ -101,9 +101,10 @@ test('browser host and viewer complete a full session through the relay', async 
   viewer.on('chat', (m) => events.chat.push(m));
   viewer.on('fileList', (l) => events.lists.push(l));
   const metadata = new Promise((resolve) => viewer.on('metadata', resolve));
-  await viewer.connect('987654321', 'unattended');
+  await viewer.connect('987654321', 'unattended', '123 123 123');
   assert.equal((await metadata).screenWidth, 1920);
-  assert.deepEqual(consents, ['987654321']);
+  assert.deepEqual(consents, [['123123123', false]]);
+  assert.equal(host.activePartnerId, '123123123');
   assert.ok(host.inSession);
   await waitFor(() => events.tiles.length > 0);
   assert.equal(events.tiles[0].tiles[0].data, 'AQID');

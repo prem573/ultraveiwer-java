@@ -75,8 +75,13 @@ public class RelayServerHandler extends SimpleChannelInboundHandler<Packet> {
             // Pair viewer and host
             sessionManager.pairSessions(channel, hostChannel);
 
+            String registeredId = sessionManager.getHostId(channel);
+            String claimedId = req.getViewerId() == null ? "" : req.getViewerId().replaceAll("\\D", "");
+            req.setViewerIdVerified(registeredId != null);
+            req.setViewerId(registeredId != null ? registeredId : (claimedId.isEmpty() ? null : claimedId));
+
             // Forward connection request to the host
-            hostChannel.writeAndFlush(packet);
+            hostChannel.writeAndFlush(Packet.create(PacketType.CONNECT_PARTNER_REQ, JsonPayloadUtil.serialize(req)));
             log.info("Forwarded CONNECT_PARTNER_REQ to host ID {}", targetId);
         } catch (Exception e) {
             log.error("Error connecting partner", e);

@@ -1,7 +1,7 @@
 import { HostAgent, CONSENT_TIMEOUT_MS } from './src/host-agent.js';
 import { RelayConnection } from './src/relay.js';
 import { NativeHelper } from './src/native-bridge.js';
-import { formatId } from './src/crypto.js';
+import { partnerLabel } from './src/crypto.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   relayHost: '193.203.160.121',
@@ -52,12 +52,12 @@ function updateSessionIndicators(state) {
   if (state.inSession) {
     chrome.action.setBadgeBackgroundColor({ color: '#dc3545' });
     chrome.action.setBadgeText({ text: 'LIVE' });
-    chrome.action.setTitle({ title: `Being controlled by ${formatId(state.activePartnerId)}` });
+    chrome.action.setTitle({ title: `Being controlled by ${partnerLabel(state.activePartnerId, state.partnerVerified)}` });
     chrome.notifications.create('session', {
       type: 'basic',
       iconUrl: 'icons/icon128.png',
       title: 'Your computer is being controlled',
-      message: `Partner ${formatId(state.activePartnerId)} has remote control. Click Disconnect to end it.`,
+      message: `Partner ${partnerLabel(state.activePartnerId, state.partnerVerified)} has remote control. Click Disconnect to end it.`,
       buttons: [{ title: 'Disconnect' }],
       requireInteraction: true,
       priority: 2,
@@ -73,10 +73,10 @@ function notify(id, title, message) {
   chrome.notifications.create(id, { type: 'basic', iconUrl: 'icons/icon128.png', title, message });
 }
 
-async function askConsent(partnerId) {
+async function askConsent(partnerId, verified) {
   const reqId = crypto.randomUUID();
   const win = await chrome.windows.create({
-    url: `consent.html?req=${reqId}&partner=${encodeURIComponent(partnerId)}&timeout=${CONSENT_TIMEOUT_MS}`,
+    url: `consent.html?req=${reqId}&partner=${encodeURIComponent(partnerId)}&verified=${verified ? 1 : 0}&timeout=${CONSENT_TIMEOUT_MS}`,
     type: 'popup', width: 440, height: 320, focused: true,
   });
   return new Promise((resolve) => {

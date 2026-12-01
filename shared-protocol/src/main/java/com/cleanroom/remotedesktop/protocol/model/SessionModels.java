@@ -34,12 +34,20 @@ public class SessionModels {
 
     public static class ConnectPartnerReq {
         private String partnerId;
+        // Requester's own ID. The relay overwrites it and sets viewerIdVerified when the
+        // requesting connection is registered as that host; otherwise it is the viewer's claim.
+        private String viewerId;
+        private boolean viewerIdVerified;
 
         public ConnectPartnerReq() {}
         public ConnectPartnerReq(String partnerId) { this.partnerId = partnerId; }
 
         public String getPartnerId() { return partnerId; }
         public void setPartnerId(String partnerId) { this.partnerId = partnerId; }
+        public String getViewerId() { return viewerId; }
+        public void setViewerId(String viewerId) { this.viewerId = viewerId; }
+        public boolean isViewerIdVerified() { return viewerIdVerified; }
+        public void setViewerIdVerified(boolean viewerIdVerified) { this.viewerIdVerified = viewerIdVerified; }
     }
 
     public static class AuthChallenge {

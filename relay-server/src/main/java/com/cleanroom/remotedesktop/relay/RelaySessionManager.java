@@ -34,6 +34,10 @@ public class RelaySessionManager {
         return hostId;
     }
 
+    public String getHostId(Channel channel) {
+        return channelToHostId.get(channel.id());
+    }
+
     public Channel getHostChannel(String hostId) {
         if (hostId == null) return null;
         String cleanId = hostId.replaceAll("\\s+", "");

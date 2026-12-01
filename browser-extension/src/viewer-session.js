@@ -66,11 +66,11 @@ export class ViewerSession {
     for (const fn of this.listeners.get(event) ?? []) fn(payload);
   }
 
-  async connect(partnerId, password) {
+  async connect(partnerId, password, viewerId = null) {
     this.partnerId = normalizeId(partnerId);
     this.password = (password ?? '').trim();
     if (!this.relay.connected) await this.relay.connect();
-    this.relay.send(PacketType.CONNECT_PARTNER_REQ, { partnerId: this.partnerId });
+    this.relay.send(PacketType.CONNECT_PARTNER_REQ, { partnerId: this.partnerId, viewerId: viewerId ? normalizeId(viewerId) : null });
   }
 
   async onChallenge(challenge) {

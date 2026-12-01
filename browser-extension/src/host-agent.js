@@ -59,6 +59,8 @@ export class HostAgent {
     this.inSession = false;
     this.pendingPartnerId = null;
     this.activePartnerId = null;
+    this.partnerVerified = false;
+    this.pendingVerified = false;
     this.sessionStartedAt = null;
     this.viewOnly = false;
     this.nonce = null;
@@ -94,6 +96,7 @@ export class HostAgent {
       relayUrl: this.relay?.url ?? null,
       inSession: this.inSession,
       activePartnerId: this.activePartnerId,
+      partnerVerified: this.partnerVerified,
       pendingPartnerId: this.pendingPartnerId,
       sessionStartedAt: this.sessionStartedAt,
       viewOnly: this.viewOnly,
@@ -209,14 +212,17 @@ export class HostAgent {
       this.relay.send(PacketType.SESSION_REJECTED, { reason: 'Remote control is disabled on this computer.' });
       return;
     }
-    this.pendingPartnerId = req.partnerId;
+    // The relay stamps viewerId; only IDs of registered connections are verified.
+    this.pendingPartnerId = req.viewerId || null;
+    this.pendingVerified = !!(req.viewerId && req.viewerIdVerified);
     this.nonce = randomHex(16);
     this.relay.send(PacketType.AUTH_CHALLENGE, { salt: 'salt_uv', nonce: this.nonce });
   }
 
   async onAuthResponse(resp) {
     if (this.inSession || !this.nonce) return;
-    const partnerId = resp.partnerId ?? this.pendingPartnerId ?? 'unknown';
+    const partnerId = this.pendingPartnerId ?? 'unknown';
+    const verified = this.pendingVerified;
     if (!this.rateLimiter.isAllowed(partnerId)) {
       this.reject('Too many failed attempts. Please wait 1 minute.');
       return;
@@ -236,7 +242,7 @@ export class HostAgent {
       let allowed = false;
       try {
         allowed = await Promise.race([
-          this.consentHandler(partnerId),
+          this.consentHandler(partnerId, verified),
           new Promise((resolve) => setTimeout(() => resolve(false), CONSENT_TIMEOUT_MS + 2000)),
         ]);
       } catch {
@@ -247,7 +253,7 @@ export class HostAgent {
         return;
       }
     }
-    await this.acceptSession(partnerId);
+    await this.acceptSession(partnerId, verified);
   }
 
   reject(reason) {
@@ -256,7 +262,7 @@ export class HostAgent {
     this.changed();
   }
 
-  async acceptSession(partnerId) {
+  async acceptSession(partnerId, verified = false) {
     let metadata;
     try {
       metadata = await this.helper.request('startSession', { monitor: 0, jpegQuality: 0.90, targetFps: 25, viewOnly: this.viewOnly });
@@ -267,6 +273,7 @@ export class HostAgent {
     }
     this.inSession = true;
     this.activePartnerId = partnerId;
+    this.partnerVerified = verified;
     this.pendingPartnerId = null;
     this.sessionStartedAt = Date.now();
     this.chatLog = [];

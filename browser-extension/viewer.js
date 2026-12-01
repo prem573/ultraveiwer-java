@@ -36,7 +36,7 @@ async function start() {
   wireSession();
   setStatus(`Connecting to ${formatId(pending.partnerId)}…`, 'Connecting…');
   try {
-    await session.connect(pending.partnerId, pending.password);
+    await session.connect(pending.partnerId, pending.password, settings.hostId);
   } catch (e) {
     setStatus(e.message, e.message);
   }

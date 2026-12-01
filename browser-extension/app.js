@@ -1,4 +1,4 @@
-import { formatId, normalizeId } from './src/crypto.js';
+import { formatId, normalizeId, partnerLabel } from './src/crypto.js';
 
 const $ = (id) => document.getElementById(id);
 const port = chrome.runtime.connect({ name: 'ui' });
@@ -39,7 +39,7 @@ function render() {
   $('helperRetry').classList.toggle('hidden', !!info?.captureAvailable);
 
   $('sessionBanner').classList.toggle('hidden', !state.inSession);
-  $('sessionPartner').textContent = formatId(state.activePartnerId);
+  $('sessionPartner').textContent = partnerLabel(state.activePartnerId, state.partnerVerified);
   $('hostViewOnly').checked = !!state.viewOnly;
   const log = $('hostChatLog');
   log.replaceChildren(...(state.chatLog ?? []).map((m) => {

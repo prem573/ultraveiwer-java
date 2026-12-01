@@ -104,7 +104,12 @@ public class HostAgent {
 
     private void onConnectPartnerReq(Packet packet) {
         ConnectPartnerReq req = JsonPayloadUtil.deserialize(packet.getPayload(), ConnectPartnerReq.class);
-        this.activePartnerId = req.getPartnerId();
+        String viewerId = req.getViewerId();
+        if (viewerId == null || viewerId.isEmpty()) {
+            this.activePartnerId = "unknown";
+        } else {
+            this.activePartnerId = req.isViewerIdVerified() ? viewerId : viewerId + " (unverified)";
+        }
         this.currentNonce = AuthCryptoHelper.generateRandomHex(16);
 
         log.info("Incoming connection request from Partner ID: {}. Issuing auth challenge...", activePartnerId);
@@ -114,7 +119,7 @@ public class HostAgent {
 
     private void onAuthResponse(Packet packet) {
         AuthResponse resp = JsonPayloadUtil.deserialize(packet.getPayload(), AuthResponse.class);
-        String partnerId = resp.getPartnerId();
+        String partnerId = activePartnerId != null ? activePartnerId : "unknown";
 
         if (!rateLimiter.isAllowed(partnerId)) {
             log.warn("Rate limit exceeded for partner ID: {}", partnerId);
